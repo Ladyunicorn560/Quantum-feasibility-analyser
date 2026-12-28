@@ -200,7 +200,7 @@ def validation():
             runtime_err=m["exp_runtime"] / pub["exp_runtime"] - 1,
             success_err_pts=100 * (m["s"] - pub["success"]),
             fit_note={"GE21": "inputs published; nothing fitted",
-                      "G25": "qubits & runtime FIT; success is a real check"}[des.name]))
+                      "G25": "qubits and runtime calibrated; success independently checked"}[des.name]))
     return rows
 
 

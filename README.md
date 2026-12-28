@@ -17,7 +17,7 @@ An interactive Streamlit tool for evaluating whether RSA cryptosystems can be fa
 | **2. Architecture comparison** | Side-by-side comparison of **Gidney–Ekerå 2021 (GE21)**, **Gidney 2025 (G25)**, and **Webster et al. 2026 (Pinnacle, qLDPC)** — published specs vs. model outputs at your hardware settings — plus a model validation table against published numbers. |
 | **3. Trade-offs & sensitivity** | Interactive frontiers (**A.** qubits vs. error rate, **B.** qubits vs. runtime, **C.** max tolerable `p` vs. qubit budget), local elasticity bars, one-at-a-time (OAT) sensitivity table at the volume-optimal design, and optional global **Morris screening** (`SALib`). |
 | **4. Key-size scaling** | Ekerå–Håstad single-run resource search across modulus sizes from **1024 to 16,384 bits** using your cycle and reaction times. |
-| **5. Supporting experiments** | Saved outputs from earlier notebook experiments: **Azure Quantum Resource Estimator** (GE21 & G25 RSA-2048), **Qiskit** Shor gate-count scaling (`n = 4..20`), **Shor's algorithm for `N = 15`**, and the published GE21 → G25 qubit/runtime attribution. |
+| **5. Supporting experiments** | Precomputed experiment results: **Azure Quantum Resource Estimator** (GE21 & G25 RSA-2048), **Qiskit** Shor gate-count scaling (`n = 4..20`), **Shor's algorithm for `N = 15`**, and the published GE21 → G25 qubit/runtime attribution. |
 
 ---
 
@@ -86,7 +86,7 @@ Sidebar presets also let you jump straight to an **infeasible case** (`500k` qub
 - **RSA-2048 engine (`qre_model.py`):** Surface-code model (`threshold = 1e-2`, prefactor `A = 0.1`), CCZ factories, and optional yoked cold storage. **GE21** uses published inputs only. For **G25**, hot-tile count and depth were calibrated to its headline qubits and runtime (so its success probability is the independent check).
 - **Other key sizes (`eh_model.py`):** Ekerå–Håstad single-run cost search adapted from the Gidney–Ekerå estimator. Cycle and reaction times are rounded to whole microseconds (`datetime.timedelta`), and the maximum-tolerable-`p` search stops at `3e-3`. DLP estimators and `tabulate()` / `plot()` helpers are also present in `eh_model.py` for standalone use.
 - **Webster et al. 2026 (Pinnacle, qLDPC):** Displayed as a published reference point only; it is not run through the surface-code model.
-- **Tab 5 (Supporting experiments):** Displays saved summary outputs copied from earlier Azure Quantum and Qiskit notebook runs (`step5_azure.json`, `step5_qiskit.json`). No live Azure Quantum or Qiskit execution is performed by the app.
+- **Tab 5 (Supporting experiments):** Displays saved summary outputs from earlier Azure Quantum and Qiskit runs. No live Azure Quantum or Qiskit execution is performed by the app.
 - **ECC-256 check:** Available in `qre_model.py` (`ecc_check()`) as a rough standalone check, not exposed in the Streamlit UI.
 - Physical error rates must remain below the `1e-2` surface-code threshold.
 - All outputs are **model estimates for research comparison**, not claims about any physical quantum device.

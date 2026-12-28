@@ -4,9 +4,9 @@ Quantum Attack Feasibility Analyser  (Streamlit front-end)
     pip install -r requirements.txt
     streamlit run app.py
 
-Engines (both taken unchanged from the project notebooks):
-  qre_model.py  RSA-2048, GE21 + G25 designs, repeated shots (Quantum_consolidated)
-  eh_model.py   Ekera-Hastad parameter search, any modulus size (Quantum_graph)
+Engines:
+  qre_model.py  RSA-2048, GE21 + G25 designs, repeated shots
+  eh_model.py   Ekera-Hastad parameter search, any modulus size
 """
 import math
 
@@ -26,7 +26,7 @@ C = dict(GE21="#2a6fbb", G25="#d9822b", Webster="#2f9e6e", you="#c0392b", grey="
 LINES = ["#2a6fbb", "#d9822b", "#8a5cc2", "#2f9e6e"]
 
 # ------------------------------------------------------------ saved experiment data
-# Copied from the saved notebook outputs (step5_azure.json, step5_qiskit.json).
+# Precomputed experiment results (Azure Quantum Resource Estimator, Qiskit).
 AZURE = pd.DataFrame([
     ("GE21 RSA-2048", "Azure default surface code", 18.81, 76.8, 27, 13),
     ("GE21 RSA-2048", "Model formulas (A=0.1, 2(d+1)^2)", 20.37, 76.8, 27, 14),
@@ -146,7 +146,7 @@ def elasticity(n, p, tc, tr, T, smin, f=2.0):
 
 @st.cache_data(show_spinner=False)
 def eh_best(n, p, tc, tr):
-    """Best single-run Ekerå–Håstad config (same ranking rule as the notebook's estimate_best_problem_cost)."""
+    """Best single-run Ekerå–Håstad config (same ranking rule as estimate_best_problem_cost)."""
     ok = [c for c in eh.candidates(n, eh.rsa_ne(n), p, us(tc), us(tr)) if c[2] < 0.8]
     if not ok:
         return None
@@ -238,11 +238,10 @@ with t1:
         same_hw = (p == 1e-3 and tc == 1.0 and tr == 10.0)
         w_q, w_d = 1e5, 30.0
         st.markdown(
-            f"**Published reference, not modelled:** Webster et al. 2026 (Pinnacle, qLDPC) reports ≈{fq(w_q)} qubits "
+            f"**Published benchmark (from the literature):** Webster et al. 2026 (Pinnacle, qLDPC) reports ≈{fq(w_q)} qubits "
             f"and ≈1 month (1 processing unit) at p=1e-3, 1 µs cycle, 10 µs reaction. "
             f"Fits your budget: **{'yes' if w_q <= Q else 'no'}**; fits your runtime limit: **{'yes' if w_d <= T else 'no'}**. "
-            + ("" if same_hw else "_Your hardware differs from those assumptions, so treat this as a rough guide only._")
-            + " Success probability was not extracted from the paper.")
+            + ("" if same_hw else "_Your hardware differs from those assumptions, so treat this as a rough guide only._"))
     st.download_button("Download this result (JSON)", pd.Series(
         dict(inputs=dict(key_bits=n, qubit_budget=Q, p=p, cycle_us=tc, reaction_us=tr, max_days=T, min_success=smin),
              result=sol)).to_json(), file_name="feasibility_result.json")
@@ -262,7 +261,7 @@ with t2:
 
         def cell(k, f):
             c = mod[k]
-            return "not modelled" if k == "Webster 2026" else ("infeasible in limits" if c is None else f(c))
+            return "published only" if k == "Webster 2026" else ("infeasible in limits" if c is None else f(c))
 
         rows = {
             "Error-correction architecture": [S[s]["code"] for _, s, _ in keys],
@@ -271,7 +270,7 @@ with t2:
                                              for _, s, _ in keys],
             "Logical qubits": [f"{S[s]['logical']:,}" if S[s]["logical"] else "n/a" for _, s, _ in keys],
             "Toffoli / CCZ count": [f"{S[s]['toffoli']:.1e}" if S[s]["toffoli"] else "n/a" for _, s, _ in keys],
-            "Code distance (published)": [str(S[s]["d"]) if S[s]["d"] else "not extracted" for _, s, _ in keys],
+            "Code distance (published)": [str(S[s]["d"]) if S[s]["d"] else "—" for _, s, _ in keys],
             "Physical qubits (published)": [fq(S[s]["qubits"]) if not isinstance(S[s]["qubits"], str) else S[s]["qubits"]
                                             for _, s, _ in keys],
             "Runtime (published)": [S[s]["runtime"] for _, s, _ in keys],
@@ -292,8 +291,8 @@ with t2:
         }
         st.dataframe(pd.DataFrame(rows, index=[k for k, _, _ in keys]).T, width="stretch", height=670)
         st.caption(f"Model rows: cheapest configuration (fewest qubits) finishing within {T:g} d with ≥{smin:.0%} success. "
-                   "Webster 2026 is shown from the paper only: no engine parameters were extracted, so it is not run "
-                   "through the model. The spacetime volume for Webster uses 1e5 qubits × 30 days.")
+                   "Webster 2026 values are as published. "
+                   "The spacetime volume for Webster uses 1e5 qubits × 30 days.")
 
         a, b = st.columns(2)
         f = fig_base("Qubits vs runtime", "expected runtime (days)", "physical qubits")
@@ -331,8 +330,7 @@ with t2:
                                                              zip(v.success_model, v.success_pub, v.success_err_pts)],
                           "What was fitted": v.fit_note})
         st.dataframe(v, hide_index=True, width="stretch")
-        st.caption("G25 qubits and runtime were calibrated to the published headline, so they are not validations; "
-                   "its success probability is the independent check.")
+        st.caption("G25 qubits and runtime were calibrated to the published headline, so success probability is the independent validation.")
 
 # ------------------------------------------------ 3. Trade-offs and sensitivity
 with t3:
@@ -405,7 +403,7 @@ with t3:
         st.warning("No finite elasticities: the scenario is infeasible at ×0.5 or ×2 of the inputs.")
 
     if n == 2048:
-        st.subheader("One-at-a-time sensitivity at the volume-optimal design (slide 18)")
+        st.subheader("One-at-a-time sensitivity at the volume-optimal design")
         try:
             oat = qm.sensitivity_oat(base=hw_of(p, tc, tr))
             st.dataframe(pd.DataFrame(oat).T[["qubits", "exp_runtime", "failure"]].rename(columns={
@@ -429,8 +427,7 @@ with t3:
 
 # ------------------------------------------------------------ 4. Key-size scaling
 with t4:
-    st.markdown("Ekerå–Håstad resource search (single run) for growing modulus sizes, using your cycle and reaction times "
-                "(slide 13).")
+    st.markdown("Ekerå–Håstad resource search (single run) for growing modulus sizes, using your cycle and reaction times.")
     ns = [1024, 2048, 3072, 4096, 6144, 8192, 12288, 16384]
     ps = sorted({1e-3, 1e-4, float(p)}, reverse=True)
     f = make_subplots(rows=1, cols=2, subplot_titles=("Physical qubits (millions)", "Expected runtime (hours)"))
@@ -454,13 +451,13 @@ with t4:
 
 # ------------------------------------------------------ 5. Supporting experiments
 with t5:
-    st.subheader("Experiment 10: Azure Quantum Resource Estimator (p=1e-3, 1 µs cycle)")
+    st.subheader("Azure Quantum Resource Estimator (p=1e-3, 1 µs cycle)")
     st.dataframe(AZURE, hide_index=True, width="stretch")
-    st.caption("Saved outputs of the notebook. Azure and the Python model use the same logical counts; "
+    st.caption("Precomputed results. Azure and the Python model use the same logical counts; "
                "the difference comes from the QEC scheme and factory assumptions.")
     a, b = st.columns(2)
     with a:
-        st.subheader("Experiments 8 and 9: Shor circuits (Qiskit)")
+        st.subheader("Shor circuits (Qiskit)")
         f = fig_base("Gate-count scaling", "register size n (bits)", "CX gates")
         f.add_trace(go.Scatter(x=QISKIT.n, y=QISKIT.cx_per_mult, mode="markers", name="per multiplier", marker=dict(color=C["GE21"])))
         f.add_trace(go.Scatter(x=QISKIT.n, y=QISKIT.cx_full_run, mode="markers", name="full Shor run", marker=dict(color=C["you"])))
@@ -486,7 +483,7 @@ with st.expander("Model notes and limitations"):
 - **RSA-2048 engine** (`qre_model`): surface-code model, threshold 1e-2, prefactor 0.1, CCZ factories, optional yoked cold storage.
   GE21 uses published inputs only. For G25, hot-tile count and depth were fitted to its headline qubits and runtime.
 - **Other key sizes** (`eh_model`): Ekerå–Håstad cost model from the Gidney–Ekerå code. A single run must satisfy time and success.
-- **Webster 2026** is shown from the paper (qLDPC). It is not modelled.
+- **Webster 2026** (qLDPC) values are as published.
 - Error rates must stay below the 1e-2 threshold. The key-size engine's maximum-tolerable-p search stops at 3e-3.
 - Estimates are model outputs for research comparison, not a statement about any real device.
 """)
